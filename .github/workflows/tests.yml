@@ -190,7 +190,7 @@ jobs:
               export DYLD_LIBRARY_PATH
               CXXFLAGS="-faligned-allocation -DCGAL_DISABLE_FROM_CHARS"
               export CXXFLAGS
-              CGAL_DIR=$HOME/.local python -m pip wheel -v .
+              CGAL_DIR=$HOME/.local python -m pip wheel twine -v .
               for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
                 grep -F "$var:FILEPATH=$CONDA_ENV_DIR/lib/" build/CMakeCache.txt
               done
@@ -211,7 +211,7 @@ jobs:
               export CXXFLAGS
               export LIB
               export CGAL_DIR
-              python -m pip wheel -v .
+              python -m pip wheel twine -v .
               ;;
           esac
           unzip -l cgal-*whl
