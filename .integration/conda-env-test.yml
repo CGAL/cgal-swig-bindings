@@ -12,6 +12,7 @@ dependencies:
   - delocate
   - pycodestyle
   - swig
+  - cmake
   - tbb
   - tbb-devel
   - wheel
