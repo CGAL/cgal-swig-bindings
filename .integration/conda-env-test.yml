@@ -5,7 +5,7 @@ channels:
 dependencies:
   - boost-cpp>=1.77.0
   - zlib
-  - eigen
+  - eigen<5
   - mpfr
   - numpy
   - twine
