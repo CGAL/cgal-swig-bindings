@@ -213,7 +213,7 @@ public:
     if (extension == "ply")
     {
       convert_ply_output_properties();
-      CGAL::set_binary_mode(ofile);
+      CGAL::IO::set_binary_mode(ofile);
       bool out = CGAL::write_ply_point_set (ofile, *data_sptr);
       convert_input_properties();
       return out;

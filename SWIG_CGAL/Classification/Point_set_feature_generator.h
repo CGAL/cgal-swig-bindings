@@ -10,6 +10,7 @@
 #include <SWIG_CGAL/Common/Macros.h>
 
 #include <SWIG_CGAL/Point_set_3/Point_set_3.h>
+#include <CGAL/IO/Color.h>
 
 template <typename Neighborhood_base>
 class Point_set_neighbor_query_wrapper
@@ -85,8 +86,8 @@ class Point_set_feature_generator_wrapper
   public:
 
     typedef typename CGAL_PS3::Index key_type;
-    typedef CGAL::Color value_type;
-    typedef CGAL::Color reference;
+    typedef CGAL::IO::Color value_type;
+    typedef CGAL::IO::Color reference;
     typedef boost::readable_property_map_tag category;
 
     Color_map() { }
@@ -98,7 +99,7 @@ class Point_set_feature_generator_wrapper
 
     friend reference get (const Color_map& map, const key_type& idx)
     {
-      return CGAL::Color ((unsigned char)(get(map.r.get_data(), idx)),
+      return CGAL::IO::Color ((unsigned char)(get(map.r.get_data(), idx)),
                           (unsigned char)(get(map.g.get_data(), idx)),
                           (unsigned char)(get(map.b.get_data(), idx)));
     }
