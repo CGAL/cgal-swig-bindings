@@ -1,7 +1,7 @@
 {
     "cgal_branch": [
         "v6.1",
-        "6.1.x-branch",
+        "6.2.x-branch",
         "main"
     ],
     "python-version": [
