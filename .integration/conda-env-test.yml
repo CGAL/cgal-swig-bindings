@@ -6,6 +6,7 @@ dependencies:
   - boost-cpp>=1.77.0
   - zlib
   - eigen>=3.3.7,<5
+  - gmp
   - mpfr
   - numpy
   - twine

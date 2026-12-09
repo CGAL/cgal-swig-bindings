@@ -124,7 +124,7 @@ jobs:
       - name: Install LASTools
         shell: bash -l {0}
         run: |
-          MACOSX_DEPLOYMENT_TARGET=10.13
+          MACOSX_DEPLOYMENT_TARGET=10.15
           export MACOSX_DEPLOYMENT_TARGET
           set -xe
           pushd $HOME
@@ -132,7 +132,7 @@ jobs:
           cd LAStools
           mkdir build
           cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$HOME/.local -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-          cmake --build build --config Release -j$(nproc)
+          cmake --build build --config Release --parallel
           cmake --install build --config Release
           cd ..
           rm -rf LAStools
@@ -172,7 +172,13 @@ jobs:
               cp wheelhouse/*.whl .
               ;;
             macOS)
-              MACOSX_DEPLOYMENT_TARGET=10.13
+              MACOSX_DEPLOYMENT_TARGET=10.15
+              export GMP_INC_DIR="$CONDA_ENV_DIR/include" GMP_LIB_DIR="$CONDA_ENV_DIR/lib"
+              export GMPXX_INC_DIR="$CONDA_ENV_DIR/include" GMPXX_LIB_DIR="$CONDA_ENV_DIR/lib"
+              export MPFR_INC_DIR="$CONDA_ENV_DIR/include" MPFR_LIB_DIR="$CONDA_ENV_DIR/lib"
+              for lib in gmp gmpxx mpfr; do
+                test -f "$CONDA_ENV_DIR/lib/lib${lib}.dylib"
+              done
               LDFLAGS="-rpath ${CONDA_ENV_DIR}/lib -rpath $HOME/.local/lib"
               DYLD_LIBRARY_PATH=${CONDA_ENV_DIR}/lib:/Users/runner/.local/lib
               export MACOSX_DEPLOYMENT_TARGET
@@ -181,6 +187,9 @@ jobs:
               CXXFLAGS=-faligned-allocation
               export CXXFLAGS
               CGAL_DIR=$HOME/.local python -m pip wheel -v .
+              for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
+                grep -F "$var:FILEPATH=$CONDA_ENV_DIR/lib/" build/CMakeCache.txt
+              done
               delocate-listdeps --all cgal-*.whl
               delocate-wheel -v -w fixed_wheel cgal-*.whl
               delocate-listdeps --all fixed_wheel/*.whl
