@@ -184,7 +184,7 @@ jobs:
               export MACOSX_DEPLOYMENT_TARGET
               export LDFLAGS
               export DYLD_LIBRARY_PATH
-              CXXFLAGS=-faligned-allocation
+              CXXFLAGS="-faligned-allocation -DCGAL_DISABLE_FROM_CHARS"
               export CXXFLAGS
               CGAL_DIR=$HOME/.local python -m pip wheel -v .
               for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
