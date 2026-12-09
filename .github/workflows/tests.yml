@@ -190,7 +190,7 @@ jobs:
               for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
                 grep -F "$var:FILEPATH=$CONDA_ENV_DIR/lib/" build/CMakeCache.txt
               done
-              delocate-listdeps --all cgal-*.whl
+              delocate-listdeps --all --depending cgal-*.whl
               delocate-wheel -v -w fixed_wheel cgal-*.whl
               delocate-listdeps --all fixed_wheel/*.whl
               rm cgal-*.whl
