@@ -124,7 +124,7 @@ jobs:
       - name: Install LASTools
         shell: bash -l {0}
         run: |
-          MACOSX_DEPLOYMENT_TARGET=10.15
+          MACOSX_DEPLOYMENT_TARGET=11.0
           export MACOSX_DEPLOYMENT_TARGET
           set -xe
           pushd $HOME
@@ -172,7 +172,7 @@ jobs:
               cp wheelhouse/*.whl .
               ;;
             macOS)
-              MACOSX_DEPLOYMENT_TARGET=10.15
+              MACOSX_DEPLOYMENT_TARGET=11.0
               export GMP_INC_DIR="$CONDA_ENV_DIR/include" GMP_LIB_DIR="$CONDA_ENV_DIR/lib"
               export GMPXX_INC_DIR="$CONDA_ENV_DIR/include" GMPXX_LIB_DIR="$CONDA_ENV_DIR/lib"
               export MPFR_INC_DIR="$CONDA_ENV_DIR/include" MPFR_LIB_DIR="$CONDA_ENV_DIR/lib"
