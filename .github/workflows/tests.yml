@@ -190,16 +190,11 @@ jobs:
               for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
                 grep -F "$var:FILEPATH=$CONDA_ENV_DIR/lib/" build/CMakeCache.txt
               done
-              cat build/SWIG_CGAL/Kernel/CMakeFiles/CGAL_Kernel_cpp.dir/link.txt
-              wheel_lib=$(mktemp -t cgal-wheel)
-              unzip -p cgal-*.whl lib/libCGAL_Kernel_cpp.dylib > "$wheel_lib"
-              otool -L "$wheel_lib"
-              otool -l "$wheel_lib"
+              deps=$(delocate-listdeps --all cgal-*.whl)
+              printf '%s\n' "$deps"
               for lib in gmp gmpxx mpfr; do
-                otool -D "$CONDA_ENV_DIR/lib/lib${lib}.dylib"
+                printf '%s\n' "$deps" | grep -F "$CONDA_ENV_DIR/lib/lib${lib}."
               done
-              rm "$wheel_lib"
-              delocate-listdeps --all --depending cgal-*.whl
               delocate-wheel -v -w fixed_wheel cgal-*.whl
               delocate-listdeps --all fixed_wheel/*.whl
               rm cgal-*.whl
