@@ -211,13 +211,16 @@ add_subdirectory(SWIG_CGAL/Classification)
 add_subdirectory(SWIG_CGAL/Box_intersection_d)
 add_subdirectory(SWIG_CGAL/Advancing_front_surface_reconstruction)
 
-find_package(Eigen3 3.2.0) #(requires 3.2.0 or greater)
-if (Eigen3_FOUND)
-  include(CGAL_Eigen3_support)
+# No version here: the version files of Eigen 3 and Eigen 5 cannot both accept
+# one version range. CGAL_Eigen3_support checks the minimum version itself
+# (3.3.7 since CGAL 6.1.1), and defines CGAL::Eigen3_support only on success.
+find_package(Eigen3 QUIET)
+include(CGAL_Eigen3_support)
+if (TARGET CGAL::Eigen3_support)
   add_subdirectory(SWIG_CGAL/Polygon_mesh_processing)
 else()
-  message(STATUS "Eigen 3.2 or later was not found, Polygon_mesh_processing bindings will not be available")
-endif(Eigen3_FOUND)
+  message(STATUS "Eigen 3.3.7 or later was not found, Polygon_mesh_processing bindings will not be available")
+endif()
 
 add_subdirectory(SWIG_CGAL/Polyline_simplification_2)
 

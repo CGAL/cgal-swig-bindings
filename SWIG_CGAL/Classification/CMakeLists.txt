@@ -1,6 +1,7 @@
 SET (LIBSTOLINKWITH CGAL_Kernel_cpp)
 
-find_package(Eigen3 3.1.0)
+find_package(Eigen3 QUIET) # version checked by CGAL_Eigen3_support
+include(CGAL_Eigen3_support)
 
 find_package( Boost OPTIONAL_COMPONENTS serialization iostreams )
 
@@ -23,8 +24,7 @@ else()
   endif()
 endif()
 
-if (Eigen3_FOUND )
-  include(CGAL_Eigen3_support)
+if (TARGET CGAL::Eigen3_support)
   set(LIBSTOLINKWITH ${LIBSTOLINKWITH} CGAL::Eigen3_support)
   if (TBB_FOUND)
     set(LIBSTOLINKWITH ${LIBSTOLINKWITH} TBB::tbb TBB::tbbmalloc Threads::Threads)
@@ -34,6 +34,6 @@ if (Eigen3_FOUND )
   ADD_SWIG_CGAL_PYTHON_MODULE ( Classification ${LIBSTOLINKWITH} "-keyword" )
   ADD_SWIG_CGAL_RUBY_MODULE   ( Classification ${LIBSTOLINKWITH} )
 else()
-    message(STATUS "NOTICE: Classification bindings requires Eigen version 3.1 or greater, and will not be compiled.")
+    message(STATUS "NOTICE: Classification bindings requires Eigen version 3.3.7 or greater, and will not be compiled.")
 endif()
 
