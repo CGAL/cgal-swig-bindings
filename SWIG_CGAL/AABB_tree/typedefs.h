@@ -7,15 +7,9 @@
 #define SWIG_CGAL_AABB_TREE_TYPEDEFS_H
 
 #include <CGAL/AABB_tree.h>
-#if CGAL_VERSION_NR >= 1060000000
 #include <CGAL/AABB_traits_3.h>
 template <class T1, class T2>
 using AABB_traits_class = CGAL::AABB_traits_3<T1,T2>;
-#else
-#include <CGAL/AABB_traits.h>
-template <class T1, class T2>
-using AABB_traits_class = CGAL::AABB_traits<T1,T2>;
-#endif
 
 #include <CGAL/AABB_face_graph_triangle_primitive.h>
 #include <CGAL/AABB_halfedge_graph_segment_primitive.h>
