@@ -212,12 +212,12 @@ add_subdirectory(SWIG_CGAL/Box_intersection_d)
 add_subdirectory(SWIG_CGAL/Advancing_front_surface_reconstruction)
 
 find_package(Eigen3 3.2.0) #(requires 3.2.0 or greater)
-if (EIGEN3_FOUND)
+if (Eigen3_FOUND)
   include(CGAL_Eigen3_support)
   add_subdirectory(SWIG_CGAL/Polygon_mesh_processing)
 else()
   message(STATUS "Eigen 3.2 or later was not found, Polygon_mesh_processing bindings will not be available")
-endif(EIGEN3_FOUND)
+endif(Eigen3_FOUND)
 
 add_subdirectory(SWIG_CGAL/Polyline_simplification_2)
 

@@ -22,7 +22,7 @@ else()
   endif()
 endif()
 
-if (EIGEN3_FOUND )
+if (Eigen3_FOUND )
   include(CGAL_Eigen3_support)
   set(LIBSTOLINKWITH ${LIBSTOLINKWITH} CGAL::Eigen3_support)
   if (TBB_FOUND)

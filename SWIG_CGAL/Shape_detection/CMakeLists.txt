@@ -2,7 +2,7 @@ SET (LIBSTOLINKWITH CGAL_Kernel_cpp)
 
 find_package(Eigen3 3.1.0)
 
-if (EIGEN3_FOUND)
+if (Eigen3_FOUND)
   include(CGAL_Eigen3_support)
   set(LIBSTOLINKWITH ${LIBSTOLINKWITH} CGAL::Eigen3_support)
   if (TBB_FOUND)
