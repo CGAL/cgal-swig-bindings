@@ -9,16 +9,13 @@ on:
   schedule:
     - cron: "0 2 * * 0"
 
-env:
-  LATEST_CGAL_VERSION: '6.1'
-
-
 jobs:
   prepare-matrix:
     name: Prepare Matrix
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      latest_cgal_version: ${{ steps.set-matrix.outputs.latest_cgal_version }}
     steps:
       - uses: actions/checkout@v5
 
@@ -28,10 +25,24 @@ jobs:
           MATRIX_JSON=$(jq -c . < .github/workflows/matrix.json)
           echo "MATRIX_JSON=${MATRIX_JSON}" >> $GITHUB_ENV
           echo "matrix=${MATRIX_JSON}" >> $GITHUB_OUTPUT
+          # The latest CGAL release is the highest vX.Y.Z tag of `cgal_branch`:
+          # it gives the version of the sdist, and the wheels built against it
+          # are the ones uploaded to PyPI.
+          LATEST_CGAL_VERSION=$(jq -r '[.cgal_branch[] | select(test("^v[0-9]+(\\.[0-9]+)*$")) | ltrimstr("v")]
+                                       | sort_by(split(".") | map(tonumber)) | last // empty' <<< "$MATRIX_JSON")
+          if [ -z "$LATEST_CGAL_VERSION" ]; then
+            echo "::error::no vX.Y.Z tag in cgal_branch of .github/workflows/matrix.json"
+            exit 1
+          fi
+          echo "Latest CGAL version: $LATEST_CGAL_VERSION"
+          echo "latest_cgal_version=${LATEST_CGAL_VERSION}" >> "$GITHUB_OUTPUT"
 
   sdist:
     name: Create Source Distribution
+    needs: prepare-matrix
     runs-on: ubuntu-latest
+    env:
+      LATEST_CGAL_VERSION: ${{ needs.prepare-matrix.outputs.latest_cgal_version }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -277,7 +288,9 @@ jobs:
   upload:
     name: Upload to PyPI
     runs-on: ubuntu-latest
-    needs: [sdist, build-and-test-wheels, test-wheel]
+    needs: [prepare-matrix, sdist, build-and-test-wheels, test-wheel]
+    env:
+      LATEST_CGAL_VERSION: ${{ needs.prepare-matrix.outputs.latest_cgal_version }}
     steps:
       - uses: actions/download-artifact@v6
 
