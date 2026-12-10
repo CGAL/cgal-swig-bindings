@@ -1,5 +1,6 @@
 # CMake - https://github.com/github/gitignore/blob/master/CMake.gitignore
 
+CMakeUserPresets.json
 CMakeLists.txt.user
 CMakeCache.txt
 CMakeFiles
