@@ -1,3 +1,4 @@
+import glob
 import json
 import sys
 import os
@@ -22,6 +23,12 @@ CONAN_PROFILE = 'skbuild_conan_py'  # the default profile of skbuild-conan
 # (for example cgal, boost or Eigen3 when CGAL_PYTHON_MODULE_VERSION is set
 # afterwards) would be found by CMake: the folder is emptied before each build.
 CONAN_OUTPUT_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '.conan')
+# Where scikit-build-core installs the CMake build (setuptools' build_lib).
+# setuptools packages everything found there, including the modules of a
+# previous build that the current configuration does not build (for example
+# CGAL_Surface_mesher, which needs CGAL ImageIO): these folders are emptied
+# before each build too. The rest of build/ (the CMake build trees) is kept.
+BUILD_LIB_FOLDERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build', 'lib.*')
 
 
 def get_cgal_version():
@@ -66,6 +73,8 @@ prepend_flags('CFLAGS', '-std=gnu17')
 prepend_flags('CXXFLAGS', '-std=gnu++17')
 
 shutil.rmtree(CONAN_OUTPUT_FOLDER, ignore_errors=True)
+for build_lib_folder in glob.glob(BUILD_LIB_FOLDERS):
+    shutil.rmtree(build_lib_folder, ignore_errors=True)
 
 setup(
     name='cgal',
