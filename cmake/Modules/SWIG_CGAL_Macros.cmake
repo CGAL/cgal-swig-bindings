@@ -25,9 +25,17 @@ MACRO(ADD_SWIG_CGAL_LIBRARY libname)
   add_library(${libname} SHARED ${source_files})
   target_link_libraries(${libname} PRIVATE CGAL::CGAL ${libstolinkwith})
 
-  install (TARGETS ${libname} RUNTIME DESTINATION bin
-                              LIBRARY DESTINATION lib${LIB_SUFFIX}
-                              ARCHIVE DESTINATION lib${LIB_SUFFIX})
+  if(INSTALL_FROM_SETUP)
+    # Building a wheel: ship the shared libraries inside the CGAL package,
+    # next to the Python modules that load them (found through $ORIGIN or
+    # @loader_path; on Windows, the directory of the .pyd is searched).
+    install (TARGETS ${libname} RUNTIME DESTINATION ${PYTHON_MODULE_PATH}/CGAL
+                                LIBRARY DESTINATION ${PYTHON_MODULE_PATH}/CGAL)
+  else()
+    install (TARGETS ${libname} RUNTIME DESTINATION bin
+                                LIBRARY DESTINATION lib${LIB_SUFFIX}
+                                ARCHIVE DESTINATION lib${LIB_SUFFIX})
+  endif()
 ENDMACRO()
 
 MACRO(ADD_SWIG_CGAL_JAVA_MODULE packagename)

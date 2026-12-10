@@ -23,6 +23,9 @@ if(APPLE)
     # Let wheel repair resolve dependencies from the libraries used to link.
     set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
   endif()
+elseif(INSTALL_FROM_SETUP)
+  # Building a wheel: the shared libraries are installed next to the modules.
+  set(CMAKE_INSTALL_RPATH "$ORIGIN")
 else()
   set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 endif()

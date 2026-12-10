@@ -62,6 +62,7 @@ setup(
     cmake_args=[
         '-DBUILD_JAVA=OFF',
         '-DBUILD_PYTHON=ON',
+        '-DINSTALL_FROM_SETUP=ON',
         '-DCMAKE_BUILD_TYPE=Release',
         f'-DPython_EXECUTABLE={sys.executable}'
     ],
