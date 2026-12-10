@@ -40,11 +40,6 @@ if ( CGAL_FOUND AND ${CGAL_MAJOR_VERSION} GREATER 4 )
   endif()
 
 
-  # std::from_chars for floating point types requires GCC >= 11
-  if(CMAKE_COMPILER_IS_GNUCXX AND CMAKE_CXX_COMPILER_VERSION VERSION_LESS 11)
-    add_definitions(-DCGAL_DISABLE_FROM_CHARS)
-  endif()
-
   if ("${CMAKE_BUILD_TYPE}" STREQUAL "Release")
     if(CMAKE_COMPILER_IS_GNUCXX)
       message (STATUS "Release mode with g++: using -fno-strict-aliasing flags")
