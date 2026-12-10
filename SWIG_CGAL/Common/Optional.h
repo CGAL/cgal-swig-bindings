@@ -7,15 +7,9 @@
 #ifndef SWIG_CGAL_COMMON_OPTIONAL_H
 #define SWIG_CGAL_COMMON_OPTIONAL_H
 
-#if CGAL_VERSION_NR >= 1060000000
 #include <optional>
 template <class T>
 using optional_class = std::optional<T>;
-#else
-#include <boost/optional.hpp>
-template <class T>
-using optional_class = boost::optional<T>;
-#endif
 
 template <class T>
 class Optional

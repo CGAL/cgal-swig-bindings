@@ -18,7 +18,7 @@
   res->reserve(length);
   for (int i=0; i<length;++i){
     PyObject *o = PySequence_GetItem($input,i);
-    if (!PyInt_Check(o))
+    if (!PyLong_Check(o))
     {
        Py_XDECREF(o);
        PyErr_SetString(PyExc_ValueError,"Expecting a sequence of int");
@@ -132,7 +132,7 @@
 %typemap(out) boost::shared_ptr<std::vector< int > > {
   PyObject* list = PyList_New($1->size());
   for (std::size_t i=0;i<$1->size();++i){
-    PyObject* py_object=PyInt_FromLong((*$1)[i]);
+    PyObject* py_object=PyLong_FromLong((*$1)[i]);
     assert(py_object!=nullptr);
     PyList_SetItem(list, i, py_object);
     Py_DECREF(py_object);
@@ -159,7 +159,7 @@
   if (PySequence_Check($input) && PySequence_Length($input)!=0)
   {
     PyObject *o = PySequence_GetItem($input,0);
-    if (PyInt_Check(o))
+    if (PyLong_Check(o))
     {
        Py_DECREF(o);
       $1=1;

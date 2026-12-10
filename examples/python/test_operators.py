@@ -55,6 +55,8 @@ def test_2d():
     vect_tmp = Vector_2(2, 3)
     vect_tmp -= v1
     assertion(vect_tmp == v2, 17)
+    vect_tmp /= 2
+    assertion(vect_tmp == Vector_2(0.5, 1), 18)
 
 
 def test_3d():
@@ -100,6 +102,8 @@ def test_3d():
     vect_tmp = Vector_3(2, 3, 0)
     vect_tmp -= v1
     assertion(vect_tmp == v2, 17)
+    vect_tmp /= 2
+    assertion(vect_tmp == Vector_3(0.5, 1, 0), 18)
 
 
 test_2d()

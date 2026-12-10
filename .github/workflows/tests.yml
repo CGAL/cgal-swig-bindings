@@ -124,7 +124,7 @@ jobs:
       - name: Install LASTools
         shell: bash -l {0}
         run: |
-          MACOSX_DEPLOYMENT_TARGET=10.13
+          MACOSX_DEPLOYMENT_TARGET=11.0
           export MACOSX_DEPLOYMENT_TARGET
           set -xe
           pushd $HOME
@@ -132,7 +132,7 @@ jobs:
           cd LAStools
           mkdir build
           cmake -B build -S . -DCMAKE_INSTALL_PREFIX=$HOME/.local -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-          cmake --build build --config Release -j$(nproc)
+          cmake --build build --config Release --parallel
           cmake --install build --config Release
           cd ..
           rm -rf LAStools
@@ -165,22 +165,36 @@ jobs:
           mkdir -p build/build-python/CGAL
           case ${{ runner.os }} in
             Linux)
-              docker pull cgal/python-wheel:manylinux2014
-              docker run --rm -v$HOME/.local:/cgal -v${PWD}:/cgal-bindings -eCGAL_PYTHON_MODULE_VERSION=$CGAL_PYTHON_MODULE_VERSION -ePYTHON_VERSION_MINOR=$(python -c "import sys; print(sys.version_info.minor)") cgal/python-wheel:manylinux2014
+              docker pull cgal/python-wheel:manylinux_2_28
+              test -f "$CONDA_ENV_DIR/share/eigen3/cmake/Eigen3Config.cmake"
+              docker run --rm -v$HOME/.local:/cgal -v${PWD}:/cgal-bindings -v"$CONDA_ENV_DIR:/conda-env:ro" -eEigen3_DIR=/conda-env/share/eigen3/cmake -eCGAL_PYTHON_MODULE_VERSION=$CGAL_PYTHON_MODULE_VERSION -ePYTHON_VERSION_MINOR=$(python -c "import sys; print(sys.version_info.minor)") cgal/python-wheel:manylinux_2_28
               rm cgal-*.whl
               cp wheelhouse/*.whl .
               ;;
             macOS)
-              MACOSX_DEPLOYMENT_TARGET=10.13
+              MACOSX_DEPLOYMENT_TARGET=11.0
+              export GMP_INC_DIR="$CONDA_ENV_DIR/include" GMP_LIB_DIR="$CONDA_ENV_DIR/lib"
+              export GMPXX_INC_DIR="$CONDA_ENV_DIR/include" GMPXX_LIB_DIR="$CONDA_ENV_DIR/lib"
+              export MPFR_INC_DIR="$CONDA_ENV_DIR/include" MPFR_LIB_DIR="$CONDA_ENV_DIR/lib"
+              for lib in gmp gmpxx mpfr; do
+                test -f "$CONDA_ENV_DIR/lib/lib${lib}.dylib"
+              done
               LDFLAGS="-rpath ${CONDA_ENV_DIR}/lib -rpath $HOME/.local/lib"
               DYLD_LIBRARY_PATH=${CONDA_ENV_DIR}/lib:/Users/runner/.local/lib
               export MACOSX_DEPLOYMENT_TARGET
               export LDFLAGS
               export DYLD_LIBRARY_PATH
-              CXXFLAGS=-faligned-allocation
+              CXXFLAGS="-faligned-allocation -DCGAL_DISABLE_FROM_CHARS"
               export CXXFLAGS
               CGAL_DIR=$HOME/.local python -m pip wheel -v .
-              delocate-listdeps --all cgal-*.whl
+              for var in GMP_LIBRARY_RELEASE GMPXX_LIBRARIES MPFR_LIBRARIES; do
+                grep -F "$var:FILEPATH=$CONDA_ENV_DIR/lib/" build/CMakeCache.txt
+              done
+              deps=$(delocate-listdeps --all cgal-*.whl)
+              printf '%s\n' "$deps"
+              for lib in gmp gmpxx mpfr; do
+                printf '%s\n' "$deps" | grep -F "$CONDA_ENV_DIR/lib/lib${lib}."
+              done
               delocate-wheel -v -w fixed_wheel cgal-*.whl
               delocate-listdeps --all fixed_wheel/*.whl
               rm cgal-*.whl

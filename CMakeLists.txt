@@ -15,6 +15,10 @@ enable_testing ()
 add_custom_target (tests)
 if(APPLE)
   set(CMAKE_INSTALL_RPATH "@loader_path;@loader_path/../lib;@loader_path/../../..")
+  if(INSTALL_FROM_SETUP)
+    # Let wheel repair resolve dependencies from the libraries used to link.
+    set(CMAKE_INSTALL_RPATH_USE_LINK_PATH TRUE)
+  endif()
 else()
   set(CMAKE_INSTALL_RPATH "${CMAKE_INSTALL_PREFIX}/lib")
 endif()
@@ -212,10 +216,6 @@ if ( CGAL_FOUND AND ${CGAL_MAJOR_VERSION} GREATER 4 )
     else()
       message(STATUS "Eigen 3.2 or later was not found, Polygon_mesh_processing bindings will not be available")
     endif(EIGEN3_FOUND)
-
-    if(CGAL_VERSION VERSION_GREATER_EQUAL 6.0 AND CMAKE_CXX_COMPILER_ID STREQUAL AppleClang)
-      target_compile_options(CGAL_Kernel_cpp PUBLIC -mmacosx-version-min=10.13)
-    endif()
 
     add_subdirectory(SWIG_CGAL/Polyline_simplification_2)
 

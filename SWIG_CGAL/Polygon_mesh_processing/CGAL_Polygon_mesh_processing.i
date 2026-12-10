@@ -97,6 +97,7 @@ SWIG_CGAL_declare_identifier_of_template_class(Halfedge_pair,std::pair<Polyhedro
 %{
   #include <CGAL/polygon_mesh_processing.h>
   #include <CGAL/Polygon_mesh_processing/clip.h>
+  #include <CGAL/boost/graph/border.h>
   #include <SWIG_CGAL/Common/Wrapper_iterator_helper.h>
   #include <SWIG_CGAL/Common/triple.h>
   #include <SWIG_CGAL/Polygon_mesh_processing/utils.h>
@@ -186,9 +187,6 @@ SWIG_CGAL_vector_of_int_to_array_of_int_typemap_out
 #ifdef SWIGPYTHON
 SWIG_CGAL_python_vector_of_int_typecheck
 #endif
-// get the definition of CGAL_VERSION_NR
-%include "CGAL/version.h"
-
 %inline %{
   #ifndef SWIG
   #include <boost/shared_ptr.hpp>
@@ -352,8 +350,8 @@ SWIG_CGAL_python_vector_of_int_typecheck
                         Polyhedron_3_Halfedge_handle_SWIG_wrapper& h,
                         Facet_output_iterator output)
   {
-    CGAL::Polygon_mesh_processing::triangulate_hole(P.get_data(), h.get_data(),
-                                                    output);
+    PMP::triangulate_hole(P.get_data(), h.get_data(),
+                          params::face_output_iterator(output));
   }
 //   CGAL::Polygon_mesh_processing::triangulate_and_refine_hole()
   void triangulate_and_refine_hole( Polyhedron_3_SWIG_wrapper& P,
@@ -361,8 +359,9 @@ SWIG_CGAL_python_vector_of_int_typecheck
                                     Facet_output_iterator facet_output,
                                     Vertex_output_iterator vertex_output)
   {
-    PMP::triangulate_and_refine_hole(P.get_data(), h.get_data(), facet_output,
-                                     vertex_output);
+    PMP::triangulate_and_refine_hole(P.get_data(), h.get_data(),
+                                     params::face_output_iterator(facet_output).
+                                     vertex_output_iterator(vertex_output));
   }
   void triangulate_and_refine_hole( Polyhedron_3_SWIG_wrapper& P,
                                     Polyhedron_3_Halfedge_handle_SWIG_wrapper& h,
@@ -370,9 +369,10 @@ SWIG_CGAL_python_vector_of_int_typecheck
                                     Vertex_output_iterator vertex_output,
                                     double density_control_factor)
   {
-    PMP::triangulate_and_refine_hole(P.get_data(), h.get_data(), facet_output,
-                                     vertex_output,
-                                     params::density_control_factor(density_control_factor));
+    PMP::triangulate_and_refine_hole(P.get_data(), h.get_data(),
+                                     params::face_output_iterator(facet_output).
+                                     vertex_output_iterator(vertex_output).
+                                     density_control_factor(density_control_factor));
   }
 //   CGAL::Polygon_mesh_processing::triangulate_refine_and_fair_hole()
   void triangulate_refine_and_fair_hole( Polyhedron_3_SWIG_wrapper& P,
@@ -381,7 +381,8 @@ SWIG_CGAL_python_vector_of_int_typecheck
                                          Vertex_output_iterator vertex_output)
   {
     PMP::triangulate_refine_and_fair_hole(P.get_data(), h.get_data(),
-                                          facet_output, vertex_output);
+                                          params::face_output_iterator(facet_output).
+                                          vertex_output_iterator(vertex_output));
   }
   void triangulate_refine_and_fair_hole( Polyhedron_3_SWIG_wrapper& P,
                                          Polyhedron_3_Halfedge_handle_SWIG_wrapper& h,
@@ -389,9 +390,10 @@ SWIG_CGAL_python_vector_of_int_typecheck
                                          Vertex_output_iterator vertex_output,
                                          double density_control_factor)
   {
-    PMP::triangulate_refine_and_fair_hole(P.get_data(), h.get_data(), facet_output,
-                                          vertex_output,
-                                          params::density_control_factor(density_control_factor));
+    PMP::triangulate_refine_and_fair_hole(P.get_data(), h.get_data(),
+                                          params::face_output_iterator(facet_output).
+                                          vertex_output_iterator(vertex_output).
+                                          density_control_factor(density_control_factor));
   }
   void triangulate_refine_and_fair_hole( Polyhedron_3_SWIG_wrapper& P,
                                          Polyhedron_3_Halfedge_handle_SWIG_wrapper& h,
@@ -401,8 +403,9 @@ SWIG_CGAL_python_vector_of_int_typecheck
                                          int fairing_continuity)
   {
     PMP::triangulate_refine_and_fair_hole(P.get_data(), h.get_data(),
-                                          facet_output, vertex_output,
-                                          params::density_control_factor(density_control_factor).
+                                          params::face_output_iterator(facet_output).
+                                          vertex_output_iterator(vertex_output).
+                                          density_control_factor(density_control_factor).
                                           fairing_continuity(fairing_continuity));
   }
 //   CGAL::Polygon_mesh_processing::triangulate_hole_polyline()
@@ -724,7 +727,7 @@ SWIG_CGAL_python_vector_of_int_typecheck
                         Halfedge_output_iterator out)
   {
     CGAL::set_halfedgeds_items_id(P.get_data());
-    PMP::border_halfedges(make_range(facet_range), P.get_data(), out);
+    CGAL::border_halfedges(make_range(facet_range), P.get_data(), out);
   }
 
 %}

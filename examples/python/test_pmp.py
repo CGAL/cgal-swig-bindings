@@ -99,6 +99,7 @@ def test_hole_filling_functions():
     outv = []
     # triangulate_hole
     CGAL_Polygon_mesh_processing.triangulate_hole(P, h, outf)
+    assert outf
     # triangulate_and_refine_hole
     h = P.make_hole(hlist[0])
     CGAL_Polygon_mesh_processing.triangulate_and_refine_hole(P, h, outf, outv)

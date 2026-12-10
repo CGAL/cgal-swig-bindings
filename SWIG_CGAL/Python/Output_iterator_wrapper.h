@@ -56,7 +56,7 @@ public:
  
   void operator()(int new_base) {
     
-    PyObject* py_object=PyInt_FromLong(new_base);
+    PyObject* py_object=PyLong_FromLong(new_base);
     assert(py_object!=nullptr);
     PyList_Append(list,py_object);
     Py_DECREF(py_object);

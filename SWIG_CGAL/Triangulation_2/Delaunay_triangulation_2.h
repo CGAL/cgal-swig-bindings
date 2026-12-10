@@ -15,7 +15,6 @@
 
 
 #ifndef SWIG
-#if CGAL_VERSION_NR >= 1060000000
 #include <variant>
 namespace Dt2_internal {
   template <typename Type, class... Args>
@@ -23,16 +22,6 @@ namespace Dt2_internal {
     return std::get_if<Type>(variant);
   }
 }
-#else // CGAL < 6.0
-#include <boost/variant/variant.hpp>
-#include <boost/variant/get.hpp>
-namespace Dt2_internal {
-  template <typename Type, class... Args>
-  static auto get_if(boost::variant<Args...>* variant) {
-    return boost::get<Type>(variant);
-  }
-}
-#endif // CGAL < 6.0
 #endif // not SWIG
 
 template <class Triangulation,class Vertex_handle, class Face_handle>
