@@ -280,6 +280,8 @@ jobs:
             *) source cgal_venv/bin/activate
           esac
           ${pythonLocation}/python -m pip install cgal-*.whl
+          # Some examples (test_aabb2.py) need numpy, which the wheel does not require.
+          ${pythonLocation}/python -m pip install numpy
           cd examples/python
           for i in *.py; do
             ${pythonLocation}/python $i
