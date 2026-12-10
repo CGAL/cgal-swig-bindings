@@ -4,7 +4,7 @@
 
 [requires]
 cmake/[>=3.12 <4]
-cgal/[>=6.0 <7.0]
+cgal/[>=6.2 <7.0]
 
 [options]
 # CGAL itself only needs Boost headers, but the Classification bindings need
