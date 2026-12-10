@@ -67,15 +67,70 @@ jobs:
           export CGAL_PYTHON_MODULE_VERSION
           python setup.py sdist
 
-      - name: Test Source Distribution
-        run: |
-          pip install dist/*.tar.gz
-          python -c "import CGAL; print(CGAL.__version__)"
-
       - uses: actions/upload-artifact@v5
         with:
           name: sdist
           path: dist/*.tar.gz
+
+  test-sdist:
+    name: Build and Test Wheel from Source Distribution
+    needs: sdist
+    runs-on: ubuntu-latest
+    steps:
+      # Only for examples/python: the wheel is built from the sdist.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - name: Install SWIG
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y swig
+
+      - uses: actions/download-artifact@v6
+        with:
+          name: sdist
+          path: sdist
+
+      - name: Cache Conan packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.conan2
+          key: conan-${{ runner.os }}-${{ hashFiles('conanfile.txt') }}
+
+      - name: Build wheel from Source Distribution
+        run: |
+          set -ex
+          python -m pip install --upgrade pip
+          # As a user installing the sdist would: without CGAL_PYTHON_MODULE_VERSION,
+          # CGAL and its dependencies come from the conanfile.txt of the sdist.
+          python -m pip wheel --no-deps -w wheelhouse sdist/cgal-*.tar.gz
+          # The wheel must keep the version of the sdist (from its PKG-INFO).
+          sdist_name=$(basename sdist/cgal-*.tar.gz .tar.gz)
+          wheels=(wheelhouse/"$sdist_name"-*.whl)
+          if [ ! -f "${wheels[0]}" ]; then
+            echo "::error::no wheel named $sdist_name-*.whl in: $(ls wheelhouse)"
+            exit 1
+          fi
+
+      - name: Install Wheel and Test
+        run: |
+          set -ex
+          python -m venv cgal_venv
+          PYTHON=$PWD/cgal_venv/bin/python
+          "$PYTHON" -m pip install wheelhouse/cgal-*.whl
+          # Some examples (test_aabb2.py) need numpy, which the wheel does not require.
+          "$PYTHON" -m pip install numpy
+          "$PYTHON" -c "import CGAL, sys; print(sys.prefix, CGAL.__file__, CGAL.__version__)"
+          cd examples/python
+          for i in *.py; do
+            "$PYTHON" "$i"
+          done
 
   build-and-test-wheels:
     name: Wheel
@@ -299,7 +354,7 @@ jobs:
   upload:
     name: Upload to PyPI
     runs-on: ubuntu-latest
-    needs: [prepare-matrix, sdist, build-and-test-wheels, test-wheel]
+    needs: [prepare-matrix, sdist, test-sdist, build-and-test-wheels, test-wheel]
     env:
       LATEST_CGAL_VERSION: ${{ needs.prepare-matrix.outputs.latest_cgal_version }}
     steps:
