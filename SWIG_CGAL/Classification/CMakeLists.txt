@@ -4,20 +4,21 @@ find_package(Eigen3 3.1.0)
 
 find_package( Boost OPTIONAL_COMPONENTS serialization iostreams )
 
-if(Boost_SERIALIZATION_FOUND AND Boost_IOSTREAMS_FOUND)
-  if(TARGET Boost::serialization AND TARGET Boost::iostreams)
-    set(LIBSTOLINKWITH ${LIBSTOLINKWITH} Boost::serialization Boost::iostreams)
-  else()
-    set(LIBSTOLINKWITH ${LIBSTOLINKWITH}
-      ${Boost_SERIALIZATION_LIBRARY}
-      ${Boost_IOSTREAMS_LIBRARY})
-  endif()
+# Conan's generated Boost config declares the Boost::<component> targets but
+# does not set Boost_<COMPONENT>_FOUND, so test the targets too.
+if(TARGET Boost::serialization AND TARGET Boost::iostreams)
+  set(LIBSTOLINKWITH ${LIBSTOLINKWITH} Boost::serialization Boost::iostreams)
+  add_definitions(-DCGAL_LINKED_WITH_BOOST_SERIALIZATION -DCGAL_LINKED_WITH_BOOST_IOSTREAMS)
+elseif(Boost_SERIALIZATION_FOUND AND Boost_IOSTREAMS_FOUND)
+  set(LIBSTOLINKWITH ${LIBSTOLINKWITH}
+    ${Boost_SERIALIZATION_LIBRARY}
+    ${Boost_IOSTREAMS_LIBRARY})
   add_definitions(-DCGAL_LINKED_WITH_BOOST_SERIALIZATION -DCGAL_LINKED_WITH_BOOST_IOSTREAMS)
 else()
-  if (NOT Boost_SERIALIZATION_FOUND)
+  if (NOT TARGET Boost::serialization AND NOT Boost_SERIALIZATION_FOUND)
     message(STATUS "NOTICE: Classification IO functions require Boost Serialization, and will not be compiled.")
   endif()
-  if (NOT Boost_IOSTREAMS_FOUND)
+  if (NOT TARGET Boost::iostreams AND NOT Boost_IOSTREAMS_FOUND)
     message(STATUS "NOTICE: Classification IO functions require Boost IO Streams, and will not be compiled.")
   endif()
 endif()
