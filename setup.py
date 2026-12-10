@@ -1,3 +1,4 @@
+import json
 import sys
 import os
 import subprocess
@@ -14,20 +15,38 @@ CGAL_MODULES = [
     'Triangulation_2', 'Triangulation_3', 'Voronoi_diagram_2'
 ]
 
+CONAN_PROFILE = 'skbuild_conan_py'  # the default profile of skbuild-conan
+
+
 def get_cgal_version():
+    """Return the version of CGAL that Conan resolves from conanfile.txt,
+    which is the CGAL the bindings are then built with."""
+    conan = [sys.executable, '-m', 'conans.conan']
     try:
+        subprocess.run(conan + ['profile', 'detect', '--name', CONAN_PROFILE, '--exist-ok'],
+                       capture_output=True, text=True, check=True)
         result = subprocess.run(
-            ['cmake', '-DGET_CGAL_VERSION=ON', '-S', '.', '-B', 'build-temp'],
-            capture_output=True, text=True, check=True
-        )
-        for line in result.stdout.splitlines():
-            if 'CGAL version:' in line:
-                return line.split(':')[1].strip()
+            conan + ['graph', 'info', 'conanfile.txt', '--profile:all', CONAN_PROFILE,
+                     '--format=json'],
+            capture_output=True, text=True, check=True)
     except subprocess.CalledProcessError as e:
-        print(f"Error running cmake: {e}")
-    except FileNotFoundError:
-        print("CMake not found. Please ensure it is installed and available in the PATH.")
-    return '0.0.0'  # Default to a valid version string if extraction fails
+        sys.exit(f"Could not resolve the CGAL version with Conan:\n{e.stderr}")
+    nodes = json.loads(result.stdout)['graph']['nodes'].values()
+    return next(node['version'] for node in nodes if node.get('name') == 'cgal')
+
+
+def get_sdist_version():
+    """Return the version recorded in PKG-INFO, which exists only when building
+    from a source distribution, or None. The version of a package built from
+    an sdist must stay the version the sdist was created with."""
+    pkg_info = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'PKG-INFO')
+    if not os.path.exists(pkg_info):
+        return None
+    with open(pkg_info, encoding='utf-8') as f:
+        for line in f:
+            if line.startswith('Version:'):
+                return line.split(':', 1)[1].strip()
+    return None
 
 
 os.environ['CMAKE_POLICY_VERSION_MINIMUM'] = '3.10'
@@ -36,7 +55,9 @@ os.environ['CXXFLAGS'] = '-std=gnu++17'
 
 setup(
     name='cgal',
-    version=os.environ.get('CGAL_PYTHON_MODULE_VERSION') or get_cgal_version(),
+    version=(os.environ.get('CGAL_PYTHON_MODULE_VERSION')
+             or get_sdist_version()
+             or get_cgal_version()),
     author="CGAL Project",
     description="CGAL bindings for Python.",
     long_description="""
