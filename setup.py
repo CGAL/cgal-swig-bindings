@@ -49,9 +49,15 @@ def get_sdist_version():
     return None
 
 
+def prepend_flags(variable, flags):
+    """Prepend flags to an environment variable, keeping the flags it already
+    has (for example from CI), which then come last and take precedence."""
+    os.environ[variable] = ' '.join(filter(None, [flags, os.environ.get(variable)]))
+
+
 os.environ['CMAKE_POLICY_VERSION_MINIMUM'] = '3.10'
-os.environ['CFLAGS'] = '-std=gnu17'
-os.environ['CXXFLAGS'] = '-std=gnu++17'
+prepend_flags('CFLAGS', '-std=gnu17')
+prepend_flags('CXXFLAGS', '-std=gnu++17')
 
 setup(
     name='cgal',
