@@ -230,7 +230,7 @@ jobs:
               python -m pip wheel twine -v .
               ;;
           esac
-          unzip -l cgal-*whl
+          for whl in cgal-*whl; do python -m zipfile -l "$whl"; done
           python -m twine check cgal-*whl
       - name: Install delvewheel
         shell: bash -l {0}
