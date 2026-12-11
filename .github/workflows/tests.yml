@@ -87,11 +87,6 @@ jobs:
         with:
           python-version: '3.13'
 
-      - name: Install SWIG
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y swig
-
       - uses: actions/download-artifact@v6
         with:
           name: sdist

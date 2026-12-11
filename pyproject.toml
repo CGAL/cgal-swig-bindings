@@ -6,6 +6,9 @@ requires = [
   "skbuild-conan",
   "cmake>=3.23",
   "ninja",
+  # SWIG 4.5 passes the values, not their SwigValueWrapper, to function
+  # templates: with older versions, Polygon_mesh_processing does not compile.
+  "swig>=4.5",
 ]
 build-backend = "setuptools.build_meta"
 
