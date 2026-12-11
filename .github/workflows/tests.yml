@@ -77,7 +77,7 @@ jobs:
           export CGAL_PYTHON_MODULE_VERSION
           python setup.py sdist
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: sdist
           path: dist/*.tar.gz
@@ -97,13 +97,13 @@ jobs:
         with:
           python-version: '3.13'
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: sdist
           path: sdist
 
       - name: Cache Conan packages
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.conan2
           key: conan-${{ runner.os }}-${{ hashFiles('conanfile.txt') }}
@@ -149,7 +149,7 @@ jobs:
         with:
           fetch-depth: 1
 
-      - uses: conda-incubator/setup-miniconda@v3
+      - uses: conda-incubator/setup-miniconda@v4
         with:
           auto-update-conda: true
           python-version: ${{ needs.prepare-matrix.outputs.build_python_version }}
@@ -320,7 +320,7 @@ jobs:
           delvewheel repair --ignore-in-wheel --add-path "$(cygpath -w "$HOME/.local/bin")" cgal-*.whl -w fixed_wheels
           rm cgal-*.whl
           mv fixed_wheels/*.whl .
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}
           path: cgal-*.whl
@@ -341,7 +341,7 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
         with:
           name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}
           merge-multiple: true
@@ -373,7 +373,7 @@ jobs:
     env:
       LATEST_CGAL_VERSION: ${{ needs.prepare-matrix.outputs.latest_cgal_version }}
     steps:
-      - uses: actions/download-artifact@v6
+      - uses: actions/download-artifact@v8
 
       - name: Select wheels to push
         run : |
