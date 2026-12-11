@@ -29,6 +29,15 @@ CONAN_OUTPUT_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), '
 # CGAL_Surface_mesher, which needs CGAL ImageIO): these folders are emptied
 # before each build too. The rest of build/ (the CMake build trees) is kept.
 BUILD_LIB_FOLDERS = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'build', 'lib.*')
+# scikit-build-core builds in <setuptools' build_temp>/_skbuild, and on Windows
+# setuptools' build_temp is build\temp.win-amd64-cpython-313\Release by default.
+# There, the object files of CGAL_Advancing_front_surface_reconstruction
+# exceed the 260-character path limit of MSVC (error C1083) in GitHub's
+# D:\a\cgal-swig-bindings\cgal-swig-bindings: use a shorter build_temp.
+BUILD_OPTIONS = ({'build': {'build_temp': os.path.join(
+    'build', 'temp{}{}{}'.format(sys.version_info.major, sys.version_info.minor,
+                                 getattr(sys, 'abiflags', '')))}}
+                 if sys.platform == 'win32' else {})
 
 
 def get_cgal_version():
@@ -90,6 +99,7 @@ setup(
         For more information, visit https://github.com/CGAL/cgal-swig-bindings/wiki.
     """,
     long_description_content_type="text/markdown",
+    options=BUILD_OPTIONS,
     url="https://github.com/CGAL/cgal-swig-bindings",
     # With CGAL_PYTHON_MODULE_VERSION set, CGAL is provided from outside Conan;
     # otherwise CGAL and its dependencies come from conanfile.txt.
