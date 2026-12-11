@@ -238,7 +238,11 @@ jobs:
             Linux)
               docker pull cgal/python-wheel:manylinux_2_28
               test -f "$CONDA_ENV_DIR/share/eigen3/cmake/Eigen3Config.cmake"
-              docker run --rm -v"$HOME/.local:/cgal" -v"${PWD}:/cgal-bindings" -v"$CONDA_ENV_DIR:/conda-env:ro" -eEigen3_DIR=/conda-env/share/eigen3/cmake -eCGAL_PYTHON_MODULE_VERSION="$CGAL_PYTHON_MODULE_VERSION" -ePYTHON_VERSION_MINOR="$(python -c "import sys; print(sys.version_info.minor)")" cgal/python-wheel:manylinux_2_28
+              # The TBB libraries of the image carry their debug info (5 MB),
+              # which auditwheel would copy into the wheel: strip it first,
+              # then run the image's entrypoint (build, then auditwheel repair).
+              docker run --rm --entrypoint bash -v"$HOME/.local:/cgal" -v"${PWD}:/cgal-bindings" -v"$CONDA_ENV_DIR:/conda-env:ro" -eEigen3_DIR=/conda-env/share/eigen3/cmake -eCGAL_PYTHON_MODULE_VERSION="$CGAL_PYTHON_MODULE_VERSION" -ePYTHON_VERSION_MINOR="$(python -c "import sys; print(sys.version_info.minor)")" cgal/python-wheel:manylinux_2_28 \
+                -c "find /usr/lib64 -maxdepth 1 -type f \( -name 'libtbb.so.*' -o -name 'libtbbmalloc.so.*' \) -exec strip --strip-debug {} + && exec /entrypoint.sh"
               rm cgal-*.whl
               cp wheelhouse/*.whl .
               ;;
