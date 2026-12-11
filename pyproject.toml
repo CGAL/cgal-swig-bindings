@@ -1,0 +1,43 @@
+[build-system]
+requires = [
+  "conan>=2.0.0",
+  "setuptools",
+  "scikit-build>=0.17.3",
+  "skbuild-conan",
+  "scikit-build-core[setuptools]",  # its setuptools plugin builds the wheel
+  "cmake>=3.26",  # Development.SABIModule of FindPython
+  "ninja",
+  # SWIG 4.5 passes the values, not their SwigValueWrapper, to function
+  # templates: with older versions, Polygon_mesh_processing does not compile.
+  "swig>=4.5",
+]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cgal"
+dynamic = ["version"]
+authors = [{ name = "CGAL Project" }]
+description = "CGAL bindings, allowing to use some of the CGAL library in Python."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-3.0-or-later"
+classifiers = [
+  "Development Status :: 5 - Production/Stable",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Natural Language :: English",
+  "Operating System :: MacOS :: MacOS X",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: Unix",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Mathematics",
+  "Topic :: Software Development :: Libraries",
+]
+
+[project.urls]
+Homepage = "https://github.com/CGAL/cgal-swig-bindings"
+
+[project.optional-dependencies]
+main = ["numpy"]
