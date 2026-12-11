@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.set-matrix.outputs.matrix }}
+      build_matrix: ${{ steps.set-matrix.outputs.build_matrix }}
+      build_python_version: ${{ steps.set-matrix.outputs.build_python_version }}
       latest_cgal_version: ${{ steps.set-matrix.outputs.latest_cgal_version }}
     steps:
       - uses: actions/checkout@v5
@@ -25,6 +27,14 @@ jobs:
           MATRIX_JSON=$(jq -c . < .github/workflows/matrix.json)
           echo "MATRIX_JSON=${MATRIX_JSON}" >> "$GITHUB_ENV"
           echo "matrix=${MATRIX_JSON}" >> "$GITHUB_OUTPUT"
+          # The wheels use the stable ABI (abi3) of the oldest Python version of
+          # the matrix (see PYTHON_LIMITED_API in setup.py): build each of them
+          # once, with that version, and test it with every version (test-wheel).
+          BUILD_MATRIX=$(jq -c 'del(.["python-version"]) | .exclude |= map(select(has("python-version") | not))' <<< "$MATRIX_JSON")
+          BUILD_PYTHON_VERSION=$(jq -r '.["python-version"] | sort_by(split(".") | map(tonumber)) | first' <<< "$MATRIX_JSON")
+          echo "Build matrix: $BUILD_MATRIX, with Python $BUILD_PYTHON_VERSION"
+          echo "build_matrix=${BUILD_MATRIX}" >> "$GITHUB_OUTPUT"
+          echo "build_python_version=${BUILD_PYTHON_VERSION}" >> "$GITHUB_OUTPUT"
           # The latest CGAL release is the highest vX.Y.Z tag of `cgal_branch`:
           # it gives the version of the sdist, and the wheels built against it
           # are the ones uploaded to PyPI.
@@ -133,7 +143,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
-      matrix: ${{fromJson(needs.prepare-matrix.outputs.matrix)}}
+      matrix: ${{fromJson(needs.prepare-matrix.outputs.build_matrix)}}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -142,7 +152,7 @@ jobs:
       - uses: conda-incubator/setup-miniconda@v3
         with:
           auto-update-conda: true
-          python-version: ${{ matrix.python-version }}
+          python-version: ${{ needs.prepare-matrix.outputs.build_python_version }}
           environment-file: .integration/conda-env-test.yml
           activate-environment: test
 
@@ -150,7 +160,7 @@ jobs:
         shell: bash -l {0}
         run: |
           echo -n "Wanted: "
-          echo ${{ matrix.python-version }}
+          echo ${{ needs.prepare-matrix.outputs.build_python_version }}
           python --version
       - name: Conda info
         shell: bash -l {0}
@@ -312,7 +322,7 @@ jobs:
           mv fixed_wheels/*.whl .
       - uses: actions/upload-artifact@v5
         with:
-          name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}-${{ matrix.python-version }}
+          name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}
           path: cgal-*.whl
 
   test-wheel:
@@ -333,7 +343,7 @@ jobs:
 
       - uses: actions/download-artifact@v6
         with:
-          name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}-${{ matrix.python-version }}
+          name: wheel-${{ matrix.os }}-${{ matrix.cgal_branch }}
           merge-multiple: true
 
       - name: Install Wheel and Test
