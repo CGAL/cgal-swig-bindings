@@ -375,20 +375,25 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
 
-      - name: Select wheels to push
+      - name: Select and check the distributions to push
         run : |
           mkdir dist
-          cp -r ./*v${{ env.LATEST_CGAL_VERSION }}*/*.whl dist/
+          # The sdist, for the platforms without a wheel, and the wheels built
+          # against the latest CGAL release.
+          cp sdist/*.tar.gz dist/
+          cp ./*v${{ env.LATEST_CGAL_VERSION }}*/*.whl dist/
           ls dist
+          pip install twine
+          python -m twine check dist/*
 
+      # Run the workflow by hand (workflow_dispatch) to try a release on TestPyPI.
       - name: upload to TestPyPI
-        if: false && github.event_name == 'push' && github.ref_name == 'main'
+        if: github.event_name == 'workflow_dispatch'
         env:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_PASSWORD }}
         run: |
-          pip install  twine
-          python -m twine upload --verbose --repository testpypi dist/*
+          python -m twine upload --verbose --skip-existing --repository testpypi dist/*
 
       - name: upload to PyPI
         if: github.event_name == 'push' && github.ref_name == 'main'
@@ -396,5 +401,4 @@ jobs:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
         run: |
-          pip install  twine
           python -m twine upload --verbose dist/*
