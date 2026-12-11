@@ -4,6 +4,7 @@ requires = [
   "setuptools",
   "scikit-build>=0.17.3",
   "skbuild-conan",
+  "scikit-build-core[setuptools]",  # its setuptools plugin builds the wheel
   "cmake>=3.26",  # Development.SABIModule of FindPython
   "ninja",
   # SWIG 4.5 passes the values, not their SwigValueWrapper, to function
