@@ -4,6 +4,7 @@ import sys
 import os
 import shutil
 import subprocess
+import sysconfig
 from skbuild_conan import setup
 
 CONAN_PROFILE = 'skbuild_conan_py'  # the default profile of skbuild-conan
@@ -27,6 +28,16 @@ BUILD_OPTIONS = ({'build': {'build_temp': os.path.join(
     'build', 'temp{}{}{}'.format(sys.version_info.major, sys.version_info.minor,
                                  getattr(sys, 'abiflags', '')))}}
                  if sys.platform == 'win32' else {})
+# The modules use only the stable ABI (limited API) of this Python version, so
+# that one wheel (tagged cp311-abi3) works with it and every later CPython.
+# Free-threaded CPython has no such stable ABI before 3.15: there, the modules
+# are built for the version-specific ABI, as without this setting.
+PYTHON_LIMITED_API = (3, 11)
+if sysconfig.get_config_var('Py_GIL_DISABLED'):
+    PYTHON_LIMITED_API = None
+if PYTHON_LIMITED_API:
+    BUILD_OPTIONS['bdist_wheel'] = {
+        'py_limited_api': 'cp{}{}'.format(*PYTHON_LIMITED_API)}
 
 
 def get_cgal_version():
@@ -106,12 +117,14 @@ setup(
     packages=['CGAL'],
     package_dir={'CGAL': 'SWIG_CGAL/files'},
     include_package_data=True,
-    python_requires='>=3.9',
+    python_requires='>=3.11',
     cmake_args=[
         '-DBUILD_JAVA=OFF',
         '-DBUILD_PYTHON=ON',
         '-DINSTALL_FROM_SETUP=ON',
         '-DCMAKE_BUILD_TYPE=Release',
         f'-DPython_EXECUTABLE={sys.executable}'
-    ],
+    ] + ([# Py_LIMITED_API value: 0x030B0000 for 3.11
+          '-DCGAL_PYTHON_LIMITED_API=0x{:02X}{:02X}0000'.format(*PYTHON_LIMITED_API)]
+         if PYTHON_LIMITED_API else []),
 )

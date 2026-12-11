@@ -4,7 +4,7 @@ requires = [
   "setuptools",
   "scikit-build>=0.17.3",
   "skbuild-conan",
-  "cmake>=3.23",
+  "cmake>=3.26",  # Development.SABIModule of FindPython
   "ninja",
   # SWIG 4.5 passes the values, not their SwigValueWrapper, to function
   # templates: with older versions, Polygon_mesh_processing does not compile.
@@ -18,7 +18,7 @@ dynamic = ["version"]
 authors = [{ name = "CGAL Project" }]
 description = "CGAL bindings, allowing to use some of the CGAL library in Python."
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 license = "GPL-3.0-or-later"
 classifiers = [
   "Development Status :: 5 - Production/Stable",
