@@ -297,7 +297,9 @@ jobs:
         shell: bash -l {0}
         if: runner.os == 'Windows'
         run: |
-          delvewheel repair --ignore-in-wheel cgal-*.whl -w fixed_wheels
+          # las.dll is in ~/.local/bin (see "Install LASTools"), which is not
+          # in the PATH of this step; the conda DLLs are.
+          delvewheel repair --ignore-in-wheel --add-path "$(cygpath -w "$HOME/.local/bin")" cgal-*.whl -w fixed_wheels
           rm cgal-*.whl
           mv fixed_wheels/*.whl .
       - uses: actions/upload-artifact@v5
