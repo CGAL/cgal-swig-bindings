@@ -285,9 +285,13 @@ jobs:
               LIB=${CONDA_ENV_DIR}\\lib
               CGAL_DIR=$HOME/.local
               CXXFLAGS=-D__TBB_NO_IMPLICIT_LINKAGE
+              # Without it, MSBuild (Visual Studio generator) builds one
+              # project at a time: Ninja, used elsewhere, is already parallel.
+              CMAKE_BUILD_PARALLEL_LEVEL=$(nproc)
               export CXXFLAGS
               export LIB
               export CGAL_DIR
+              export CMAKE_BUILD_PARALLEL_LEVEL
               python -m pip wheel twine -v .
               ;;
           esac
