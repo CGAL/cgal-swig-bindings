@@ -78,8 +78,10 @@ def prepend_flags(variable, flags):
 
 
 os.environ['CMAKE_POLICY_VERSION_MINIMUM'] = '3.10'
-prepend_flags('CFLAGS', '-std=gnu17')
-prepend_flags('CXXFLAGS', '-std=gnu++17')
+# GCC/Clang flags: MSVC ignores them, with a warning D9002 for every file.
+if sys.platform != 'win32':
+    prepend_flags('CFLAGS', '-std=gnu17')
+    prepend_flags('CXXFLAGS', '-std=gnu++17')
 
 shutil.rmtree(CONAN_OUTPUT_FOLDER, ignore_errors=True)
 for build_lib_folder in glob.glob(BUILD_LIB_FOLDERS):
