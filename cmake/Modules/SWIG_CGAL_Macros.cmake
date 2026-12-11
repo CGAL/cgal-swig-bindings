@@ -107,8 +107,16 @@ MACRO(ADD_SWIG_CGAL_PYTHON_MODULE packagename)
     SWIG_ADD_LIBRARY(${MODULENAME}_python LANGUAGE python SOURCES ${INTERFACE_FILES} ${source_files})
 
     set_target_properties (${MODULENAME}_python PROPERTIES OUTPUT_NAME ${MODULENAME})
+    if (CGAL_PYTHON_LIMITED_API)
+      # SWIG then generates code that uses only the stable ABI (abi3).
+      target_compile_definitions(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PRIVATE Py_LIMITED_API=${CGAL_PYTHON_LIMITED_API})
+    endif()
     if (WIN32)
-      swig_link_libraries (${MODULENAME}_python Python::Module)
+      if (CGAL_PYTHON_LIMITED_API)
+        swig_link_libraries (${MODULENAME}_python Python::SABIModule) # python3.lib
+      else()
+        swig_link_libraries (${MODULENAME}_python Python::Module)
+      endif()
     elseif (APPLE)
       set_target_properties(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
     endif ()

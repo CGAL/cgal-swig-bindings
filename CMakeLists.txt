@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.18...3.31)
+cmake_minimum_required(VERSION 3.26...3.31) # 3.26: Python::SABIModule
 
 project(CGAL-bindings)
 
@@ -62,7 +62,14 @@ else()
   message(STATUS "BUILD_RUBY is set to OFF: no CGAL-bindings for Ruby will be generated.")
 endif()
 if (${BUILD_PYTHON})
-  find_package(Python COMPONENTS Interpreter Development.Module)
+  # CGAL_PYTHON_LIMITED_API, a Py_LIMITED_API value such as 0x030B0000 (set by
+  # setup.py), builds the modules for the stable ABI of that Python version.
+  set(CGAL_PYTHON_LIMITED_API "" CACHE STRING "Py_LIMITED_API value of the Python modules (empty: version-specific ABI)")
+  if (CGAL_PYTHON_LIMITED_API)
+    find_package(Python COMPONENTS Interpreter Development.SABIModule)
+  else()
+    find_package(Python COMPONENTS Interpreter Development.Module)
+  endif()
   if (NOT Python_FOUND)
     SET(BUILD_PYTHON OFF)
     message(WARNING "Python has not been found, CGAL-bindings for Python will not be generated.")
