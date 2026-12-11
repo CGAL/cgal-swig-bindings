@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.26...3.31) # 3.26: Python::SABIModule
 
 project(CGAL-bindings)
 
+# Export only what is marked with SWIG_CGAL_DLL_EXPORT (as on Windows) and
+# the module init functions: smaller binaries, faster loading.
+set(CMAKE_CXX_VISIBILITY_PRESET hidden)
+set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
+
 include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/Modules/SWIG_CGAL_Macros.cmake)
 
 find_package(CGAL REQUIRED OPTIONAL_COMPONENTS ImageIO)
