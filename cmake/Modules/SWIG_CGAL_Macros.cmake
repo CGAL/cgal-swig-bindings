@@ -25,9 +25,17 @@ MACRO(ADD_SWIG_CGAL_LIBRARY libname)
   add_library(${libname} SHARED ${source_files})
   target_link_libraries(${libname} PRIVATE CGAL::CGAL ${libstolinkwith})
 
-  install (TARGETS ${libname} RUNTIME DESTINATION bin
-                              LIBRARY DESTINATION lib${LIB_SUFFIX}
-                              ARCHIVE DESTINATION lib${LIB_SUFFIX})
+  if(INSTALL_FROM_SETUP)
+    # Building a wheel: ship the shared libraries inside the CGAL package,
+    # next to the Python modules that load them (found through $ORIGIN or
+    # @loader_path; on Windows, the directory of the .pyd is searched).
+    install (TARGETS ${libname} RUNTIME DESTINATION ${PYTHON_MODULE_PATH}/CGAL
+                                LIBRARY DESTINATION ${PYTHON_MODULE_PATH}/CGAL)
+  else()
+    install (TARGETS ${libname} RUNTIME DESTINATION bin
+                                LIBRARY DESTINATION lib${LIB_SUFFIX}
+                                ARCHIVE DESTINATION lib${LIB_SUFFIX})
+  endif()
 ENDMACRO()
 
 MACRO(ADD_SWIG_CGAL_JAVA_MODULE packagename)
@@ -99,14 +107,22 @@ MACRO(ADD_SWIG_CGAL_PYTHON_MODULE packagename)
     SWIG_ADD_LIBRARY(${MODULENAME}_python LANGUAGE python SOURCES ${INTERFACE_FILES} ${source_files})
 
     set_target_properties (${MODULENAME}_python PROPERTIES OUTPUT_NAME ${MODULENAME})
+    if (CGAL_PYTHON_LIMITED_API)
+      # SWIG then generates code that uses only the stable ABI (abi3).
+      target_compile_definitions(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PRIVATE Py_LIMITED_API=${CGAL_PYTHON_LIMITED_API})
+    endif()
     if (WIN32)
-      swig_link_libraries (${MODULENAME}_python Python::Module)
+      if (CGAL_PYTHON_LIMITED_API)
+        target_link_libraries(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PRIVATE Python::SABIModule) # python3.lib
+      else()
+        target_link_libraries(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PRIVATE Python::Module)
+      endif()
     elseif (APPLE)
       set_target_properties(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PROPERTIES LINK_FLAGS "-undefined dynamic_lookup")
     endif ()
     # .pyd/.so files must NOT be in a /Release or a /Debug directory, or their import path will be wrong.
     set_target_properties (${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PROPERTIES LIBRARY_OUTPUT_DIRECTORY "${PYTHON_OUTDIR_PREFIX}/CGAL$<$<CONFIG:Release>:>")
-    swig_link_libraries (${MODULENAME}_python  CGAL::CGAL ${libstolinkwith})
+    target_link_libraries(${SWIG_MODULE_${MODULENAME}_python_REAL_NAME} PRIVATE CGAL::CGAL ${libstolinkwith})
     install (FILES ${PYTHON_OUTDIR_PREFIX}/CGAL/${MODULENAME}.py DESTINATION ${PYTHON_MODULE_PATH}/CGAL)
     install (TARGETS ${MODULENAME}_python DESTINATION ${PYTHON_MODULE_PATH}/CGAL)
   endif()
@@ -136,7 +152,7 @@ MACRO(ADD_SWIG_CGAL_RUBY_MODULE packagename)
     SET(CMAKE_MODULE_OUTPUT_DIRECTORY "${RUBY_OUTDIR_PREFIX}/CGAL")
     SWIG_ADD_LIBRARY(${MODULENAME}_ruby LANGUAGE ruby SOURCES ${INTERFACE_FILES} ${source_files})
     set_target_properties (${MODULENAME}_ruby PROPERTIES OUTPUT_NAME ${MODULENAME})
-    SWIG_LINK_LIBRARIES(${MODULENAME}_ruby CGAL::CGAL ${libstolinkwith} ${RUBY_LIBRARY})
+    target_link_libraries(${SWIG_MODULE_${MODULENAME}_ruby_REAL_NAME} PRIVATE CGAL::CGAL ${libstolinkwith} ${RUBY_LIBRARY})
   endif()
 ENDMACRO(ADD_SWIG_CGAL_RUBY_MODULE)
 

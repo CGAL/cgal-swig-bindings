@@ -1,5 +1,6 @@
 # CMake - https://github.com/github/gitignore/blob/master/CMake.gitignore
 
+CMakeUserPresets.json
 CMakeLists.txt.user
 CMakeCache.txt
 CMakeFiles
@@ -14,9 +15,13 @@ _deps
 cgal.egg-info/
 *.whl
 examples/java/error.txt
-
-# CMake - commonly used build place
+dist/
 build*/
+_skbuild/
+__pycache__/
 
 # Visual Studio Code
-.vscode/
+/.vscode/
+
+# Conan
+/.conan/

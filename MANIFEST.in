@@ -1,0 +1,4 @@
+include CMakeLists.txt
+recursive-include SWIG_CGAL *
+recursive-include cmake *
+include conanfile.txt

@@ -16,5 +16,6 @@ dependencies:
   - cmake
   - tbb
   - tbb-devel
+  - pip
   - wheel
   - bzip2
