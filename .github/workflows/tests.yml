@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Only for examples/python: the wheel is built from the sdist.
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 1
 
