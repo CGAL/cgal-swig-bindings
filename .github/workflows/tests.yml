@@ -28,7 +28,7 @@ jobs:
       build_python_version: ${{ steps.set-matrix.outputs.build_python_version }}
       latest_cgal_version: ${{ steps.set-matrix.outputs.latest_cgal_version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set matrix output
         id: set-matrix
@@ -63,7 +63,7 @@ jobs:
     env:
       LATEST_CGAL_VERSION: ${{ needs.prepare-matrix.outputs.latest_cgal_version }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -97,7 +97,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # Only for examples/python: the wheel is built from the sdist.
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -154,7 +154,7 @@ jobs:
       fail-fast: false
       matrix: ${{fromJson(needs.prepare-matrix.outputs.build_matrix)}}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 1
 
@@ -343,7 +343,7 @@ jobs:
       fail-fast: false
       matrix: ${{fromJson(needs.prepare-matrix.outputs.matrix)}}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v7
