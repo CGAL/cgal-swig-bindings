@@ -1,0 +1,127 @@
+name: Release
+
+# Run by hand: takes the wheels and the sdist built by the last successful run
+# of tests.yml on main, tags that commit, creates a GitHub release with them,
+# and uploads them to PyPI.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Where to upload the wheels and the sdist, besides the GitHub release
+        type: choice
+        options:
+          - pypi
+          - testpypi
+          - none
+        default: pypi
+
+permissions:
+  contents: write # create the tag and the release
+  actions: read   # read the runs of tests.yml and download their artifacts
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Find the last successful run of the tests on main
+        id: run
+        run: |
+          # Not a pull request: one from a fork whose branch is also named main
+          # would match --branch main.
+          read -r RUN_ID SHA RUN_URL < <(gh run list --workflow tests.yml --branch main --status success --limit 100 \
+                                           --json databaseId,headSha,url,event \
+                                           -q '[.[] | select(.event != "pull_request")] | first // empty | "\(.databaseId) \(.headSha) \(.url)"') || true
+          if [ -z "$RUN_ID" ]; then
+            echo "::error::no successful run of tests.yml on main"
+            exit 1
+          fi
+          echo "Run: $RUN_URL, commit $SHA"
+          MAIN_SHA=$(gh api "repos/$GH_REPO/commits/main" -q .sha)
+          if [ "$SHA" != "$MAIN_SHA" ]; then
+            echo "::warning::the last successful run on main is for $SHA, not for the head of main ($MAIN_SHA)"
+          fi
+          {
+            echo "run_id=$RUN_ID"
+            echo "sha=$SHA"
+            echo "run_url=$RUN_URL"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Download its artifacts
+        env:
+          RUN_ID: ${{ steps.run.outputs.run_id }}
+        run: |
+          if ! gh run download "$RUN_ID" --dir artifacts; then
+            echo "::error::cannot download the artifacts of run $RUN_ID: they may have expired; run tests.yml on main again"
+            exit 1
+          fi
+          ls -R artifacts
+
+      - name: Select and check the distributions
+        id: dist
+        run: |
+          shopt -s nullglob
+          SDISTS=(artifacts/sdist/cgal-*.tar.gz)
+          if [ "${#SDISTS[@]}" -ne 1 ]; then
+            echo "::error::expected one sdist, found ${#SDISTS[@]}"
+            exit 1
+          fi
+          # The version of the sdist, e.g. 6.2.1.post202612111544, is the latest
+          # CGAL release followed by the date of the commit: the wheels to
+          # release are the ones built against that CGAL release.
+          VERSION=$(basename "${SDISTS[0]}" .tar.gz)
+          VERSION=${VERSION#cgal-}
+          CGAL_VERSION=${VERSION%%.post*}
+          mkdir dist
+          cp "${SDISTS[0]}" dist/
+          WHEELS=(artifacts/wheel-*-v"$CGAL_VERSION"/cgal-"$VERSION"-*.whl)
+          if [ "${#WHEELS[@]}" -eq 0 ]; then
+            echo "::error::no wheel of version $VERSION in the wheel-*-v$CGAL_VERSION artifacts"
+            exit 1
+          fi
+          cp "${WHEELS[@]}" dist/
+          ls -l dist
+          pip install twine
+          python -m twine check dist/*
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check that the tag does not exist yet
+        env:
+          TAG: v${{ steps.dist.outputs.version }}
+        run: |
+          if gh api "repos/$GH_REPO/git/ref/tags/$TAG" > /dev/null 2>&1; then
+            echo "::error::the tag $TAG already exists: this version is already released"
+            exit 1
+          fi
+
+      # Upload before tagging, and skip the files already there: if a later step
+      # fails, running the workflow again finishes the release.
+      - name: Upload to PyPI
+        if: inputs.publish == 'pypi'
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_PASSWORD }}
+        run: python -m twine upload --verbose --skip-existing dist/*
+
+      - name: Upload to TestPyPI
+        if: inputs.publish == 'testpypi'
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.TEST_PYPI_PASSWORD }}
+        run: python -m twine upload --verbose --skip-existing --repository testpypi dist/*
+
+      - name: Tag the commit and create the release
+        env:
+          TAG: v${{ steps.dist.outputs.version }}
+          SHA: ${{ steps.run.outputs.sha }}
+          RUN_URL: ${{ steps.run.outputs.run_url }}
+        run: |
+          gh release create "$TAG" dist/* --target "$SHA" --title "$TAG" --generate-notes \
+            --notes "Wheels and sdist built and tested by $RUN_URL"
