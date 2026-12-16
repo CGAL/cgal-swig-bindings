@@ -258,6 +258,15 @@ def test_connected_components_functions():
     CGAL_Polygon_mesh_processing.remove_connected_components(
         P, cc_to_keep, cc_facet_ids)
     assert (P.empty())
+    # connected_components, with ids too large for the small integers that
+    # Python caches: their reference counts must be right
+    nb_cc = 3000
+    P = Polyhedron_3()
+    for i in range(nb_cc):
+        P.make_tetrahedron(Point_3(2*i+1, 0, 0), Point_3(2*i, 0, 1),
+                           Point_3(2*i, 0, 0), Point_3(2*i, 1, 0))
+    cc_facet_ids = CGAL_Polygon_mesh_processing.connected_components(P)
+    assert (sorted(cc_facet_ids) == [i for i in range(nb_cc) for _ in range(4)])
 
 
 def test_geometric_measure_functions():

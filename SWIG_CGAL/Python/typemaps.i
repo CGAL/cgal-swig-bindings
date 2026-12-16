@@ -134,8 +134,7 @@
   for (std::size_t i=0;i<$1->size();++i){
     PyObject* py_object=PyLong_FromLong((*$1)[i]);
     assert(py_object!=nullptr);
-    PyList_SetItem(list, i, py_object);
-    Py_DECREF(py_object);
+    PyList_SetItem(list, i, py_object); // steals the reference to py_object
   }
   $result=list;
 }
