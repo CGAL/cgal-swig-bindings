@@ -23,7 +23,7 @@ jobs:
     name: Prepare Matrix
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.set-matrix.outputs.matrix }}
+      test_matrix: ${{ steps.set-matrix.outputs.test_matrix }}
       build_matrix: ${{ steps.set-matrix.outputs.build_matrix }}
       build_python_version: ${{ steps.set-matrix.outputs.build_python_version }}
       latest_cgal_version: ${{ steps.set-matrix.outputs.latest_cgal_version }}
@@ -32,10 +32,13 @@ jobs:
 
       - name: Set matrix output
         id: set-matrix
+        env:
+          # GitHub has few runners for this OS, and cancels the jobs that wait
+          # too long for one: test all the Python versions in a single job.
+          GROUPED_OS: macos-latest
         run: |
           MATRIX_JSON=$(jq -c . < .github/workflows/matrix.json)
           echo "MATRIX_JSON=${MATRIX_JSON}" >> "$GITHUB_ENV"
-          echo "matrix=${MATRIX_JSON}" >> "$GITHUB_OUTPUT"
           # The wheels use the stable ABI (abi3) of the oldest Python version of
           # the matrix (see PYTHON_LIMITED_API in setup.py): build each of them
           # once, with that version, and test it with every version (test-wheel).
@@ -44,6 +47,18 @@ jobs:
           echo "Build matrix: $BUILD_MATRIX, with Python $BUILD_PYTHON_VERSION"
           echo "build_matrix=${BUILD_MATRIX}" >> "$GITHUB_OUTPUT"
           echo "build_python_version=${BUILD_PYTHON_VERSION}" >> "$GITHUB_OUTPUT"
+          # One test job per CGAL branch, OS and Python version, except that the
+          # jobs of GROUPED_OS are merged into one per CGAL branch.
+          TEST_MATRIX=$(jq -c --arg grouped_os "$GROUPED_OS" '
+            .exclude as $exclude
+            | [ {cgal_branch: .cgal_branch[], os: .os[], "python-version": .["python-version"][]}
+                | . as $job
+                | select(any($exclude[]; . as $e | all(keys[]; $e[.] == $job[.])) | not) ]
+            | group_by([.cgal_branch, .os, if .os == $grouped_os then null else .["python-version"] end])
+            | {include: map({cgal_branch: .[0].cgal_branch, os: .[0].os, "python-versions": map(.["python-version"])})}
+            ' <<< "$MATRIX_JSON")
+          echo "Test matrix: $TEST_MATRIX"
+          echo "test_matrix=${TEST_MATRIX}" >> "$GITHUB_OUTPUT"
           # The latest CGAL release is the highest vX.Y.Z tag of `cgal_branch`:
           # it gives the version of the sdist, and the wheels built against it
           # are the ones uploaded to PyPI.
@@ -335,20 +350,21 @@ jobs:
           path: cgal-*.whl
 
   test-wheel:
-    name: Test Wheel
+    name: Test Wheel (${{ matrix.cgal_branch }}, ${{ join(matrix.python-versions, ' ') }}, ${{ matrix.os }})
     needs: [prepare-matrix, build-and-test-wheels]
     runs-on: ${{ matrix.os }}
     if: always()
     strategy:
       fail-fast: false
-      matrix: ${{fromJson(needs.prepare-matrix.outputs.matrix)}}
+      matrix: ${{fromJson(needs.prepare-matrix.outputs.test_matrix)}}
     steps:
       - uses: actions/checkout@v7
 
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          # One version per line
+          python-version: ${{ join(matrix.python-versions, fromJSON('"\n"')) }}
 
       - uses: actions/download-artifact@v8
         with:
@@ -356,16 +372,26 @@ jobs:
           merge-multiple: true
 
       - name: Install Wheel and Test
-        shell: bash -l {0}
+        # Not a login shell: on macOS, it would put other Pythons first in PATH.
+        shell: bash
+        env:
+          PYTHON_VERSIONS: ${{ join(matrix.python-versions, ' ') }}
         run: |
+          cat > "$RUNNER_TEMP/test-wheel.sh" << 'EOF'
           set -ex
-          "${pythonLocation}/python" -m venv cgal_venv
+          VERSION=$1
+          VENV=$PWD/cgal_venv-$VERSION
           # Call the venv's interpreter directly: no need for activation, and
           # the wheel is tested in a clean environment, not the runner's Python.
-          case ${{ runner.os }} in
-            Windows) PYTHON=$PWD/cgal_venv/Scripts/python.exe ;;
-            *)       PYTHON=$PWD/cgal_venv/bin/python ;;
+          case $RUNNER_OS in
+            Windows) # no pythonX.Y command there: only one version per job
+              "${pythonLocation}/python" -m venv "$VENV"
+              PYTHON=$VENV/Scripts/python.exe ;;
+            *)
+              "python$VERSION" -m venv "$VENV"
+              PYTHON=$VENV/bin/python ;;
           esac
+          "$PYTHON" -c "import sys; print(sys.version); assert '%d.%d' % sys.version_info[:2] == '$VERSION'"
           "$PYTHON" -m pip install cgal-*.whl
           # Some examples (test_aabb2.py) need numpy, which the wheel does not require.
           "$PYTHON" -m pip install numpy
@@ -374,6 +400,18 @@ jobs:
           for i in *.py; do
             "$PYTHON" "$i"
           done
+          EOF
+          # Test every version, even after a failure
+          FAILED=
+          for VERSION in $PYTHON_VERSIONS; do
+            echo "::group::Python $VERSION"
+            "$BASH" "$RUNNER_TEMP/test-wheel.sh" "$VERSION" || FAILED="$FAILED $VERSION"
+            echo "::endgroup::"
+          done
+          if [ -n "$FAILED" ]; then
+            echo "::error::the tests failed with Python$FAILED"
+            exit 1
+          fi
 
   upload:
     name: Upload to TestPyPI
